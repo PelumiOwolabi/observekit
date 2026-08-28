@@ -12,6 +12,11 @@ resource "aws_iam_openid_connect_provider" "github_actions" {
 
 # Scoped to this exact repo's main branch only - a workflow run from a fork
 # or a feature branch cannot assume this role.
+locals {
+  github_owner = split("/", var.github_repo)[0]
+  github_name  = split("/", var.github_repo)[1]
+}
+
 data "aws_iam_policy_document" "github_actions_assume_role" {
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -27,10 +32,19 @@ data "aws_iam_policy_document" "github_actions_assume_role" {
       values   = ["sts.amazonaws.com"]
     }
 
+    # GitHub's sub claim comes in two forms depending on account settings:
+    # classic "repo:OWNER/NAME:ref:..." and the newer immutable-ID form
+    # "repo:OWNER@ownerId/NAME@repoId:ref:...". The wildcard sits right
+    # after a literal "@" so it can only extend an exact owner/repo match
+    # (e.g. "PelumiOwolabi@*") - it can't be satisfied by a different
+    # account whose name merely starts with the same prefix.
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:ref:refs/heads/main"]
+      values = [
+        "repo:${local.github_owner}/${local.github_name}:ref:refs/heads/main",
+        "repo:${local.github_owner}@*/${local.github_name}@*:ref:refs/heads/main",
+      ]
     }
   }
 }
