@@ -41,7 +41,9 @@ resource "aws_instance" "monitoring" {
   iam_instance_profile   = aws_iam_instance_profile.monitoring.name
 
   root_block_device {
-    volume_size = 20
+    # Must be >= the AMI's root snapshot size (this AL2023 variant's is 30GB)
+    # or RunInstances rejects it with InvalidBlockDeviceMapping.
+    volume_size = 30
     volume_type = "gp3"
   }
 
