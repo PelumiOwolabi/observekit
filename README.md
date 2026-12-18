@@ -6,7 +6,7 @@ ObserveKit takes a plain Flask app and gives it everything a team needs to know 
 
 ## The problem
 
-Most small-team apps ship with no visibility into their own behavior. Nobody knows the request rate, the error rate, or how slow things are getting until a user complains — and by then there's no data to explain what happened. Adding "observability" later usually means bolting on a SaaS vendor, learning a new query language, and hoping the free tier covers you.
+Most small-team apps ship with no visibility into their own behavior. Nobody knows the request rate, the error rate, or how slow things are getting until a user complains and by then there's no data to explain what happened. Adding "observability" later usually means bolting on a SaaS vendor, learning a new query language, and hoping the free tier covers you.
 
 ObserveKit is the alternative: a self-hosted, fully open-source stack (Prometheus + Grafana + CloudWatch) that a small team can run for the cost of two small EC2 instances, understand end-to-end because it's ~20 files of Terraform and Python, and extend without vendor lock-in.
 
@@ -23,14 +23,14 @@ ObserveKit is the alternative: a self-hosted, fully open-source stack (Prometheu
 | **CloudWatch Logs** | Searchable store for the app's structured logs. Two log-based metric filters turn log lines into an `ErrorCount` and a `RequestCount` metric. |
 | **CloudWatch Alarm** | Watches `ErrorCount / RequestCount` (the real error rate, not a raw count) and fires when it crosses a threshold. |
 | **SNS Topic** | Delivers the alarm as an email notification. |
-| **GitHub Actions** | On every push to `main`, authenticates to AWS via OIDC (no stored keys) and runs the deploy over SSM — no SSH, no open port 22, no key pair. |
+| **GitHub Actions** | On every push to `main`, authenticates to AWS via OIDC (no stored keys) and runs the deploy over SSM - no SSH, no open port 22, no key pair. |
 
 **Why port 8000 is walled off:** the security group only lets the monitoring instance reach it. Metrics can reveal internal endpoint names and error patterns, so they're never exposed on the public port — same reasoning as not putting `/admin` on the internet.
 
 ## What's inside
 
 ```
-app/         Flask application — routes, metrics, structured logging, gunicorn entrypoint
+app/         Flask application - routes, metrics, structured logging, gunicorn entrypoint
 infra/       Terraform: networking, compute, IAM, CloudWatch/SNS/alarm, GitHub OIDC
 monitoring/  Prometheus scrape config + Grafana datasource/dashboard provisioning (committed JSON)
 .github/     The deploy workflow and the script it runs on the instance via SSM
@@ -51,7 +51,7 @@ The Grafana dashboard ([`monitoring/grafana/dashboards/observekit-overview.json`
 
 ## Alerting
 
-The alarm doesn't watch a raw error count — a count means nothing without knowing the traffic volume it happened against. Instead:
+The alarm doesn't watch a raw error count - a count means nothing without knowing the traffic volume it happened against. Instead:
 
 1. Every "request completed" log line is JSON with a `status_code` field.
 2. A CloudWatch Logs metric filter matching `{ $.status_code >= 200 }` increments `RequestCount`.
